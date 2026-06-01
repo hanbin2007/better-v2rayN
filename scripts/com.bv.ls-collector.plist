@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LaunchDaemon for the better-v2rayN Little Snitch traffic collector.
+
+  Runs as ROOT (system domain) because `littlesnitch log-traffic` requires root.
+
+  IMPORTANT (why everything lives under /Library/Application Support, not the
+  project dir): the project is in ~/Documents, which is a TCC-protected folder.
+  A LaunchDaemon has no Full Disk Access, so it cannot read code or write a
+  log/DB under ~/Documents (the job dies with EX_CONFIG/78 and an empty log).
+  install-ls-collector.sh therefore copies a self-contained bundle + its own
+  node binary + the native better-sqlite3 module into this non-protected dir, so
+  the daemon touches nothing in ~/Documents and needs no special permissions.
+  All paths here are fixed (no templating).
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.bv.ls-collector</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Library/Application Support/bv-ls-collector/node</string>
+    <string>/Library/Application Support/bv-ls-collector/ls-collector.cjs</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Library/Application Support/bv-ls-collector</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin:/Applications/Little Snitch.app/Contents/Components</string>
+    <!-- Installing the daemon IS the act of enabling LS collection. -->
+    <key>LS_ENABLED</key>
+    <string>true</string>
+    <!-- loadConfig() validates the whole shared schema, so DB_PATH (required, no
+         default) must be a non-empty string. The ls-collector never opens it;
+         this placeholder under the install dir is never created. -->
+    <key>DB_PATH</key>
+    <string>/Library/Application Support/bv-ls-collector/clash-traffic-unused.db</string>
+    <key>LS_DB_PATH</key>
+    <string>/Library/Application Support/bv-ls-collector/ls_traffic.db</string>
+    <key>LS_CLI_PATH</key>
+    <string>/Applications/Little Snitch.app/Contents/Components/littlesnitch</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <key>StandardOutPath</key>
+  <string>/Library/Application Support/bv-ls-collector/ls-collector.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Library/Application Support/bv-ls-collector/ls-collector.log</string>
+</dict>
+</plist>
